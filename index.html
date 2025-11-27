@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flowchart Builder dengan Mermaid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .mermaid-container {
+            overflow: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            background-color: #f8fafc;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            cursor: move;
+        }
+
+        .mermaid-zoom-container {
+            transform-origin: 0 0;
+            transition: transform 0.2s ease;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .zoom-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: white;
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            font-size: 14px;
+            font-weight: 500;
+            color: #4b5563;
+        }
+
+        .node {
+            cursor: pointer;
+        }
+
+        .node:hover {
+            opacity: 0.8;
+        }
+
+        .dragging {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-indigo-700 mb-2">Flowchart Builder dengan Mermaid</h1>
+            <p class="text-gray-600">Buat flowchart dan diagram dengan mudah menggunakan form input + Fitur Zoom</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Panel Input -->
+            <div class="lg:col-span-1 bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-edit mr-2 text-indigo-500"></i> Form Input Diagram
+                </h2>
+
+                <form id="flowchart-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Diagram</label>
+                        <select id="diagram-type"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="flowchart">Flowchart</option>
+                            <option value="graph">Graph</option>
+                            <option value="sequence">Sequence Diagram</option>
+                            <option value="class">Class Diagram</option>
+                            <option value="state">State Diagram</option>
+                            <option value="er">Entity Relationship</option>
+                            <option value="journey">User Journey</option>
+                            <option value="gantt">Gantt Chart</option>
+                            <option value="pie">Pie Chart</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Teks/Konten</label>
+                        <textarea id="diagram-content" rows="8"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="Masukkan kode Mermaid di sini"></textarea>
+                    </div>
+
+                    <div class="pt-4">
+                        <button type="submit"
+                            class="w-full bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-sync-alt mr-2"></i> Perbarui Diagram
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-search mr-2 text-indigo-500"></i> Kontrol Zoom & Pan
+                    </h3>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <button id="zoom-in"
+                            class="bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-search-plus mr-2"></i> Zoom In
+                        </button>
+                        <button id="zoom-out"
+                            class="bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-search-minus mr-2"></i> Zoom Out
+                        </button>
+                        <button id="zoom-reset"
+                            class="bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition duration-200 flex items-center justify-center col-span-2">
+                            <i class="fas fa-sync mr-2"></i> Reset Zoom
+                        </button>
+                    </div>
+
+                    <div class="bg-gray-100 p-3 rounded-lg">
+                        <p class="text-sm text-gray-600 mb-2"><i class="fas fa-mouse-pointer mr-2"></i>Klik dan drag
+                            untuk menggeser diagram</p>
+                        <p class="text-sm text-gray-600"><i class="fas fa-mouse mr-2"></i>Scroll mouse untuk zoom in/out
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-database mr-2 text-indigo-500"></i> Kelola Data
+                    </h3>
+
+                    <div class="space-y-3">
+                        <button id="save-btn"
+                            class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-save mr-2"></i> Simpan ke LocalStorage
+                        </button>
+
+                        <button id="load-btn"
+                            class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-folder-open mr-2"></i> Muat dari LocalStorage
+                        </button>
+
+                        <button id="export-btn"
+                            class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-file-export mr-2"></i> Ekspor Kode Diagram
+                        </button>
+
+                        <button id="clear-btn"
+                            class="w-full bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-trash-alt mr-2"></i> Hapus Semua
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-lightbulb mr-2 text-indigo-500"></i> Contoh Cepat
+                    </h3>
+
+                    <div class="space-y-2">
+                        <button id="sample-org"
+                            class="w-full bg-amber-500 text-white py-2 px-4 rounded-lg hover:bg-amber-600 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-sitemap mr-2"></i> Struktur Organisasi
+                        </button>
+
+                        <button id="sample-flow"
+                            class="w-full bg-amber-500 text-white py-2 px-4 rounded-lg hover:bg-amber-600 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-project-diagram mr-2"></i> Flowchart Proses
+                        </button>
+
+                        <button id="sample-pie"
+                            class="w-full bg-amber-500 text-white py-2 px-4 rounded-lg hover:bg-amber-600 transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-chart-pie mr-2"></i> Pie Chart
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Preview dan Output -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Preview Diagram -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-project-diagram mr-2 text-indigo-500"></i> Preview Diagram
+                    </h2>
+
+                    <div class="mermaid-container" id="mermaid-container">
+                        <div class="zoom-info" id="zoom-info">Zoom: 100%</div>
+                        <div class="zoom-controls">
+                            <div class="flex space-x-2">
+                                <button id="container-zoom-in"
+                                    class="bg-white border border-gray-300 rounded p-2 hover:bg-gray-50">
+                                    <i class="fas fa-search-plus text-gray-600"></i>
+                                </button>
+                                <button id="container-zoom-out"
+                                    class="bg-white border border-gray-300 rounded p-2 hover:bg-gray-50">
+                                    <i class="fas fa-search-minus text-gray-600"></i>
+                                </button>
+                                <button id="container-zoom-reset"
+                                    class="bg-white border border-gray-300 rounded p-2 hover:bg-gray-50">
+                                    <i class="fas fa-expand text-gray-600"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="diagram" class="mermaid mermaid-zoom-container">
+                            graph TD
+                            A[Struktur Organisasi Perusahaan] --> B[Direktur Utama]
+                            B --> C[Manajer Pemasaran]
+                            B --> D[Manajer Produksi]
+                            B --> E[Manajer Keuangan]
+                            C --> F[Supervisor Sales]
+                            C --> G[Supervisor Marketing]
+                            D --> H[Supervisor Produksi]
+                            D --> I[Supervisor QC]
+                            E --> J[Supervisor Akuntansi]
+                            E --> K[Supervisor Budgeting]
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output Kode -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-code mr-2 text-indigo-500"></i> Kode Mermaid
+                    </h2>
+
+                    <div class="bg-gray-800 text-gray-200 p-4 rounded-lg overflow-x-auto">
+                        <pre id="code-output" class="text-sm">graph TD
+    A[Struktur Organisasi Perusahaan] --> B[Direktur Utama]
+    B --> C[Manajer Pemasaran]
+    B --> D[Manajer Produksi]
+    B --> E[Manajer Keuangan]
+    C --> F[Supervisor Sales]
+    C --> G[Supervisor Marketing]
+    D --> H[Supervisor Produksi]
+    D --> I[Supervisor QC]
+    E --> J[Supervisor Akuntansi]
+    E --> K[Supervisor Budgeting]</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+
+        // Variabel untuk zoom dan pan
+        let scale = 1;
+        let isDragging = false;
+        let startX, startY, scrollLeft, scrollTop;
+        const minScale = 0.3;
+        const maxScale = 3;
+        const scaleStep = 0.1;
+
+        // Data untuk menyimpan diagram
+        let currentDiagram = `graph TD
+    A[Struktur Organisasi Perusahaan] --> B[Direktur Utama]
+    B --> C[Manajer Pemasaran]
+    B --> D[Manajer Produksi]
+    B --> E[Manajer Keuangan]
+    C --> F[Supervisor Sales]
+    C --> G[Supervisor Marketing]
+    D --> H[Supervisor Produksi]
+    D --> I[Supervisor QC]
+    E --> J[Supervisor Akuntansi]
+    E --> K[Supervisor Budgeting]`;
+
+        // DOM Elements
+        const flowchartForm = document.getElementById('flowchart-form');
+        const diagramTypeSelect = document.getElementById('diagram-type');
+        const diagramContentTextarea = document.getElementById('diagram-content');
+        const diagramDiv = document.getElementById('diagram');
+        const mermaidContainer = document.getElementById('mermaid-container');
+        const codeOutput = document.getElementById('code-output');
+        const saveBtn = document.getElementById('save-btn');
+        const loadBtn = document.getElementById('load-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const sampleOrgBtn = document.getElementById('sample-org');
+        const sampleFlowBtn = document.getElementById('sample-flow');
+        const samplePieBtn = document.getElementById('sample-pie');
+        const zoomInBtn = document.getElementById('zoom-in');
+        const zoomOutBtn = document.getElementById('zoom-out');
+        const zoomResetBtn = document.getElementById('zoom-reset');
+        const containerZoomInBtn = document.getElementById('container-zoom-in');
+        const containerZoomOutBtn = document.getElementById('container-zoom-out');
+        const containerZoomResetBtn = document.getElementById('container-zoom-reset');
+        const zoomInfo = document.getElementById('zoom-info');
+
+        // Set initial content
+        diagramContentTextarea.value = currentDiagram;
+
+        // Fungsi update zoom info
+        function updateZoomInfo() {
+            zoomInfo.textContent = `Zoom: ${Math.round(scale * 100)}%`;
+        }
+
+        // Fungsi apply zoom
+        function applyZoom() {
+            diagramDiv.style.transform = `scale(${scale})`;
+            updateZoomInfo();
+        }
+
+        // Fungsi zoom in
+        function zoomIn() {
+            if (scale < maxScale) {
+                scale += scaleStep;
+                applyZoom();
+            }
+        }
+
+        // Fungsi zoom out
+        function zoomOut() {
+            if (scale > minScale) {
+                scale -= scaleStep;
+                applyZoom();
+            }
+        }
+
+        // Fungsi reset zoom
+        function resetZoom() {
+            scale = 1;
+            applyZoom();
+            // Reset scroll position
+            mermaidContainer.scrollLeft = mermaidContainer.scrollWidth / 2 - mermaidContainer.clientWidth / 2;
+            mermaidContainer.scrollTop = mermaidContainer.scrollHeight / 2 - mermaidContainer.clientHeight / 2;
+        }
+
+        // Event listeners untuk zoom controls
+        zoomInBtn.addEventListener('click', zoomIn);
+        zoomOutBtn.addEventListener('click', zoomOut);
+        zoomResetBtn.addEventListener('click', resetZoom);
+        containerZoomInBtn.addEventListener('click', zoomIn);
+        containerZoomOutBtn.addEventListener('click', zoomOut);
+        containerZoomResetBtn.addEventListener('click', resetZoom);
+
+        // Mouse wheel zoom
+        mermaidContainer.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                zoomIn();
+            } else {
+                zoomOut();
+            }
+        });
+
+        // Mouse drag untuk pan
+        mermaidContainer.addEventListener('mousedown', function (e) {
+            isDragging = true;
+            mermaidContainer.classList.add('dragging');
+            startX = e.pageX - mermaidContainer.offsetLeft;
+            startY = e.pageY - mermaidContainer.offsetTop;
+            scrollLeft = mermaidContainer.scrollLeft;
+            scrollTop = mermaidContainer.scrollTop;
+        });
+
+        mermaidContainer.addEventListener('mouseleave', function () {
+            isDragging = false;
+            mermaidContainer.classList.remove('dragging');
+        });
+
+        mermaidContainer.addEventListener('mouseup', function () {
+            isDragging = false;
+            mermaidContainer.classList.remove('dragging');
+        });
+
+        mermaidContainer.addEventListener('mousemove', function (e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const x = e.pageX - mermaidContainer.offsetLeft;
+            const y = e.pageY - mermaidContainer.offsetTop;
+            const walkX = (x - startX) * 2;
+            const walkY = (y - startY) * 2;
+            mermaidContainer.scrollLeft = scrollLeft - walkX;
+            mermaidContainer.scrollTop = scrollTop - walkY;
+        });
+
+        // Event listener untuk form submission
+        flowchartForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const diagramType = diagramTypeSelect.value;
+            const diagramContent = diagramContentTextarea.value;
+
+            if (!diagramContent) {
+                alert('Konten diagram harus diisi!');
+                return;
+            }
+
+            currentDiagram = diagramContent;
+            updateDiagram();
+        });
+
+        // Fungsi untuk memperbarui diagram
+        function updateDiagram() {
+            // Update kode output
+            codeOutput.textContent = currentDiagram;
+
+            // Update diagram
+            diagramDiv.innerHTML = currentDiagram;
+
+            // Render ulang dengan Mermaid
+            mermaid.init(undefined, '.mermaid').then(() => {
+                // Reset zoom setelah diagram diperbarui
+                resetZoom();
+            });
+        }
+
+        // Event listener untuk tombol simpan
+        saveBtn.addEventListener('click', function () {
+            if (!currentDiagram) {
+                alert('Tidak ada data untuk disimpan!');
+                return;
+            }
+
+            const dataToSave = {
+                diagram: currentDiagram,
+                type: diagramTypeSelect.value,
+                zoom: scale
+            };
+
+            localStorage.setItem('mermaidDiagram', JSON.stringify(dataToSave));
+            alert('Data berhasil disimpan ke localStorage!');
+        });
+
+        // Event listener untuk tombol muat
+        loadBtn.addEventListener('click', function () {
+            const savedData = localStorage.getItem('mermaidDiagram');
+
+            if (!savedData) {
+                alert('Tidak ada data yang tersimpan di localStorage!');
+                return;
+            }
+
+            const parsedData = JSON.parse(savedData);
+            currentDiagram = parsedData.diagram;
+            diagramTypeSelect.value = parsedData.type || 'flowchart';
+            diagramContentTextarea.value = currentDiagram;
+
+            // Load zoom level jika ada
+            if (parsedData.zoom) {
+                scale = parsedData.zoom;
+                applyZoom();
+            }
+
+            updateDiagram();
+            alert('Data berhasil dimuat dari localStorage!');
+        });
+
+        // Event listener untuk tombol ekspor
+        exportBtn.addEventListener('click', function () {
+            if (!currentDiagram) {
+                alert('Tidak ada data untuk diekspor!');
+                return;
+            }
+
+            // Buat konten untuk diekspor
+            let exportContent = "// Kode Diagram Mermaid\n";
+            exportContent += currentDiagram;
+
+            // Buat blob dan unduh
+            const blob = new Blob([exportContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mermaid-diagram.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        // Event listener untuk tombol hapus
+        clearBtn.addEventListener('click', function () {
+            if (confirm('Apakah Anda yakin ingin menghapus semua data?')) {
+                currentDiagram = '';
+                diagramContentTextarea.value = '';
+                resetZoom();
+                updateDiagram();
+            }
+        });
+
+        // Contoh Struktur Organisasi
+        sampleOrgBtn.addEventListener('click', function () {
+            const orgChart = `graph TD
+    A[PT. Maju Jaya Abadi] --> B[Direktur Utama]
+    B --> C[Manajer Pemasaran]
+    B --> D[Manajer Produksi]
+    B --> E[Manajer Keuangan]
+    B --> F[Manajer SDM]
+    C --> G[Tim Digital Marketing]
+    C --> H[Tim Sales]
+    D --> I[Tim Produksi]
+    D --> J[Tim Quality Control]
+    E --> K[Tim Akuntansi]
+    E --> L[Tim Budgeting]
+    F --> M[Tim Rekrutmen]
+    F --> N[Tim Pengembangan]`;
+
+            diagramTypeSelect.value = 'graph';
+            diagramContentTextarea.value = orgChart;
+            currentDiagram = orgChart;
+            updateDiagram();
+        });
+
+        // Contoh Flowchart
+        sampleFlowBtn.addEventListener('click', function () {
+            const flowchart = `flowchart TD
+    A[Mulai] --> B[Login ke Sistem]
+    B --> C{Valid?}
+    C -->|Ya| D[Akses Dashboard]
+    C -->|Tidak| E[Tampilkan Error]
+    D --> F[Input Data]
+    F --> G{Data Valid?}
+    G -->|Ya| H[Simpan ke Database]
+    G -->|Tidak| I[Koreksi Data]
+    H --> J[Tampilkan Sukses]
+    I --> F
+    J --> K[Selesai]`;
+
+            diagramTypeSelect.value = 'flowchart';
+            diagramContentTextarea.value = flowchart;
+            currentDiagram = flowchart;
+            updateDiagram();
+        });
+
+        // Contoh Pie Chart
+        samplePieBtn.addEventListener('click', function () {
+            const pieChart = `pie title Distribusi Anggaran Perusahaan
+    "Pemasaran" : 35
+    "Produksi" : 25
+    "SDM" : 15
+    "IT" : 10
+    "Lain-lain" : 15`;
+
+            diagramTypeSelect.value = 'pie';
+            diagramContentTextarea.value = pieChart;
+            currentDiagram = pieChart;
+            updateDiagram();
+        });
+
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', function () {
+            // Apply initial zoom
+            applyZoom();
+
+            // Coba muat data dari localStorage saat pertama kali dimuat
+            const savedData = localStorage.getItem('mermaidDiagram');
+            if (savedData) {
+                if (confirm('Ditemukan data tersimpan. Muat sekarang?')) {
+                    const parsedData = JSON.parse(savedData);
+                    currentDiagram = parsedData.diagram;
+                    diagramTypeSelect.value = parsedData.type || 'flowchart';
+                    diagramContentTextarea.value = currentDiagram;
+
+                    // Load zoom level jika ada
+                    if (parsedData.zoom) {
+                        scale = parsedData.zoom;
+                        applyZoom();
+                    }
+
+                    updateDiagram();
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
